@@ -65,11 +65,18 @@ var VERSES = [
   "Revelation 3:20", "Revelation 21:4", "Revelation 21:5", "Revelation 22:13"
 ]
 
+// Derived from the local calendar fields rather than an elapsed-millisecond
+// difference: across a DST boundary the real time between two local midnights
+// is 23 or 25 hours, so dividing by a fixed 24h shifted the index by one for
+// part of every day that DST was in effect — the first hour of the day where
+// Jan 0 falls outside DST, the last hour of the evening where it falls inside
+// (southern hemisphere). Date.UTC() has no DST, and taking the local Y/M/D
+// keeps this rolling over at the same instant as isoDate() below — the two
+// must agree, since the cache keys on isoDate().
 function dayOfYear(date) {
-  var start = new Date(date.getFullYear(), 0, 0)
-  var diff = date.getTime() - start.getTime()
-  var oneDay = 24 * 60 * 60 * 1000
-  return Math.floor(diff / oneDay)
+  var startOfYear = Date.UTC(date.getFullYear(), 0, 0)
+  var today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  return Math.round((today - startOfYear) / 86400000)
 }
 
 function referenceForDate(date) {
@@ -95,17 +102,30 @@ function apiUrl(reference, translation) {
   return "https://bible-api.com/" + ref + "?translation=" + encodeURIComponent(t)
 }
 
+// QML's Text defaults to textFormat: Text.AutoText, which renders anything
+// that looks like markup as rich text — and Qt rich text honours tags like
+// <img src="http://…">, which would fetch on render. The API returns plain
+// prose today, but it is still remote input landing in several sinks (popup
+// body, PanelHero title/meta, tooltip, desktop notification), and PanelHero
+// exposes no textFormat to harden at the sink, so strip anything tag-like
+// once here at the boundary.
+function stripMarkup(raw) {
+  return String(raw || "").replace(/<[^>]*>/g, "").replace(/[<>]/g, "")
+}
+
 // bible-api.com's `text` field carries verse-number line breaks and leading/
 // trailing newlines; collapse to a single clean paragraph for display.
 function cleanVerseText(raw) {
-  return String(raw || "").replace(/\s+/g, " ").trim()
+  return stripMarkup(raw).replace(/\s+/g, " ").trim()
 }
 
 if (typeof module !== "undefined") {
   module.exports = {
     referenceForDate: referenceForDate,
+    dayOfYear: dayOfYear,
     isoDate: isoDate,
     apiUrl: apiUrl,
+    stripMarkup: stripMarkup,
     cleanVerseText: cleanVerseText
   }
 }
