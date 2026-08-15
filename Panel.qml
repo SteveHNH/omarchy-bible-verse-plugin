@@ -114,6 +114,10 @@ Panel {
           color: root.foreground
           font.family: root.fontFamily
           font.pixelSize: Style.font.body
+          // Explicit, rather than inheriting AutoText's guess: this string
+          // comes off the network. Service.qml strips markup already, so this
+          // is the second of the two locks.
+          textFormat: Text.PlainText
           wrapMode: Text.WordWrap
         }
 
@@ -124,6 +128,7 @@ Panel {
           color: root.dim
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
+          textFormat: Text.PlainText
           wrapMode: Text.WordWrap
         }
       }
