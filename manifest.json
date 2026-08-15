@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.stevehnh.bible-verse-of-the-day",
+  "name": "Bible Verse of the Day",
+  "version": "1.0.0",
+  "author": "stevehnh",
+  "license": "MIT",
+  "description": "Shows a daily Bible verse in the bar, fetched from bible-api.com, with a popup for the full text.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Panel.qml" },
+  "barWidget": {
+    "displayName": "Bible Verse",
+    "description": "Daily Bible verse fetched from bible-api.com",
+    "category": "Info",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": { "translation": "web" },
+    "schema": [
+      {
+        "key": "translation",
+        "type": "string",
+        "label": "Translation (bible-api.com code, e.g. web, kjv, bbe, webbe, oeb-us)",
+        "defaultValue": "web"
+      }
+    ]
+  }
+}
