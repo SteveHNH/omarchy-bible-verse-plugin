@@ -31,8 +31,13 @@ omarchy plugin enable io.github.stevehnh.bible-verse-of-the-day
 - **Left-click** the bar icon: toggle the popup with today's verse.
 - **Middle-click**: force a refresh (ignores the daily cache).
 - **Right-click**: send today's verse as a desktop notification.
-- With the popup open: `Esc` closes it, `r` refreshes, `Tab`/`Shift+Tab`
-  switches to the neighboring bar panel.
+- With the popup open:
+  - `Esc` closes it.
+  - `r` refreshes today's verse.
+  - `c`, `y`, or `Ctrl+C`: copy the verse to clipboard with attribution (`"..."` / `— Reference`).
+  - Click the verse text directly or click the **Copy** button to copy. Multi-verse passages include superscript numbers (`¹ ... ² ...`).
+  - `Tab`/`Shift+Tab` switches to the neighboring bar panel.
+- **IPC command**: `omarchy ipc call io.github.stevehnh.bible-verse-of-the-day copy` to copy the current verse from CLI/scripts.
 
 ## Configuration
 

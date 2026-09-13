@@ -24,6 +24,7 @@ Item {
   property string verseReference: ""
   property string verseText: ""
   property string translationName: ""
+  property var verseItems: []
   property bool loading: false
   property string lastError: ""
 
@@ -64,13 +65,18 @@ Item {
     if (root._cachedDate !== root.todayIso || root._cachedTranslation !== root.translation) fetch()
   }
 
+  function formattedClipboardText() {
+    return References.formatCopiedVerse(root.verseText, root.verseReference, root.verseItems)
+  }
+
   function saveCache(date, translation) {
     cacheFile.setText(JSON.stringify({
       date: date,
       translation: translation,
       reference: root.verseReference,
       text: root.verseText,
-      translationName: root.translationName
+      translationName: root.translationName,
+      verses: root.verseItems
     }, null, 2) + "\n")
     root._cachedDate = date
     root._cachedTranslation = translation
@@ -84,9 +90,11 @@ Item {
       if (data.reference) root.verseReference = String(data.reference)
       if (data.text) root.verseText = String(data.text)
       if (data.translationName) root.translationName = String(data.translationName)
+      root.verseItems = Array.isArray(data.verses) ? data.verses : []
     } catch (e) {
       root._cachedDate = ""
       root._cachedTranslation = ""
+      root.verseItems = []
     }
     root.refreshIfStale()
   }
@@ -119,6 +127,7 @@ Item {
         root.verseReference = String(data.reference || fetchProc.requestedReference)
         root.verseText = References.cleanVerseText(data.text)
         root.translationName = String(data.translation_name || fetchProc.requestedTranslation.toUpperCase())
+        root.verseItems = Array.isArray(data.verses) ? data.verses : []
         root.lastError = ""
         root.saveCache(fetchProc.requestedDate, fetchProc.requestedTranslation)
       } catch (e) {

@@ -101,11 +101,47 @@ function cleanVerseText(raw) {
   return String(raw || "").replace(/\s+/g, " ").trim()
 }
 
+var SUPERSCRIPT_DIGITS = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+  "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹"
+}
+
+function toSuperscript(num) {
+  return String(num === undefined || num === null ? "" : num).replace(/[0-9]/g, function(d) {
+    return SUPERSCRIPT_DIGITS[d] || d
+  })
+}
+
+function formatCopiedVerse(text, reference, verseItems) {
+  var ref = String(reference || "").trim()
+  var body = ""
+
+  if (Array.isArray(verseItems) && verseItems.length > 1) {
+    body = verseItems.map(function(v) {
+      var num = v && v.verse ? toSuperscript(v.verse) + " " : ""
+      var t = cleanVerseText(v && v.text ? v.text : "")
+      return num + t
+    }).filter(function(s) { return s.trim() !== "" }).join(" ")
+  } else if (Array.isArray(verseItems) && verseItems.length === 1) {
+    body = cleanVerseText(verseItems[0].text)
+  } else {
+    body = cleanVerseText(text)
+  }
+
+  if (!body) return ""
+  if (!ref) return '"' + body + '"'
+  return '"' + body + '"\n— ' + ref
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
+    VERSES: VERSES,
+    dayOfYear: dayOfYear,
     referenceForDate: referenceForDate,
     isoDate: isoDate,
     apiUrl: apiUrl,
-    cleanVerseText: cleanVerseText
+    cleanVerseText: cleanVerseText,
+    toSuperscript: toSuperscript,
+    formatCopiedVerse: formatCopiedVerse
   }
 }
