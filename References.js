@@ -82,6 +82,15 @@ function pad2(n) {
   return n < 10 ? "0" + n : String(n)
 }
 
+// How long to wait before the next local midnight. The day is displayed from a
+// clock the shell advances, so a rollover timer wakes once, just after the date
+// changes, instead of polling for it.
+function msUntilNextLocalMidnight(now) {
+  var date = now instanceof Date ? now : new Date(now)
+  var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
+  return midnight.getTime() - date.getTime()
+}
+
 function isoDate(date) {
   return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate())
 }
@@ -105,6 +114,7 @@ if (typeof module !== "undefined") {
   module.exports = {
     referenceForDate: referenceForDate,
     isoDate: isoDate,
+    msUntilNextLocalMidnight: msUntilNextLocalMidnight,
     apiUrl: apiUrl,
     cleanVerseText: cleanVerseText
   }
