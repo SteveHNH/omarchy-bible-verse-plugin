@@ -18,8 +18,13 @@ Item {
   }
   onTranslationChanged: root.refreshIfStale()
 
-  readonly property string todayReference: References.referenceForDate(new Date())
-  readonly property string todayIso: References.isoDate(new Date())
+  // The shell runs for weeks at a time, so the day is driven by a clock the
+  // midnight timer advances rather than by a one-shot new Date(), which QML
+  // evaluates once at start and never again.
+  property double nowMs: Date.now()
+
+  readonly property string todayReference: References.referenceForDate(new Date(root.nowMs))
+  readonly property string todayIso: References.isoDate(new Date(root.nowMs))
 
   property string verseReference: ""
   property string verseText: ""
@@ -144,6 +149,22 @@ Item {
     repeat: true
     running: true
     onTriggered: root.refreshIfStale()
+  }
+
+
+  // The hourly timer above is a staleness check, not a rollover: it compares
+  // against the same frozen value, so it can never notice a new day. This one
+  // wakes at local midnight, moves the clock the day bindings read, and fetches.
+  Timer {
+    id: midnightTimer
+    interval: References.msUntilNextLocalMidnight(new Date(root.nowMs))
+    repeat: false
+    running: true
+    onTriggered: {
+      root.nowMs = Date.now()
+      root.refreshIfStale()
+      restart()
+    }
   }
 
   Component.onCompleted: {
