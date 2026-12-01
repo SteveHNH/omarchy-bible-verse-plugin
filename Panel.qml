@@ -131,11 +131,6 @@ Panel {
           event.accepted = true
           return
         }
-        if (event.key === Qt.Key_C || event.key === Qt.Key_Y) {
-          root.copyVerse()
-          event.accepted = true
-          return
-        }
       }
       onTextKey: function(t) {
         if (t === "r" || t === "R") verse.refresh()

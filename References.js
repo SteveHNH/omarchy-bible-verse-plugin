@@ -86,6 +86,24 @@ function isoDate(date) {
   return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate())
 }
 
+// Wait until the next local midnight, so a day-rollover timer can wake just
+// after the date changes instead of polling for it.
+function msUntilNextLocalMidnight(now) {
+  var date = now instanceof Date ? now : new Date(now)
+  var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
+  return midnight.getTime() - date.getTime()
+}
+
+// Failed fetches wait progressively longer instead of retrying at once:
+// 5s, 15s, 60s, 5min, then a 15min ceiling while the failure lasts.
+var RETRY_DELAYS_MS = [5000, 15000, 60000, 300000]
+
+function retryDelayMs(attempt) {
+  var n = Math.floor(Number(attempt))
+  if (!isFinite(n) || n < 0) n = 0
+  return n < RETRY_DELAYS_MS.length ? RETRY_DELAYS_MS[n] : 900000
+}
+
 // bible-api.com takes references with spaces replaced by "+" (e.g.
 // "1+corinthians+13:4-7"); colons and hyphens are used as-is.
 function apiUrl(reference, translation) {
@@ -139,6 +157,8 @@ if (typeof module !== "undefined") {
     dayOfYear: dayOfYear,
     referenceForDate: referenceForDate,
     isoDate: isoDate,
+    msUntilNextLocalMidnight: msUntilNextLocalMidnight,
+    retryDelayMs: retryDelayMs,
     apiUrl: apiUrl,
     cleanVerseText: cleanVerseText,
     toSuperscript: toSuperscript,

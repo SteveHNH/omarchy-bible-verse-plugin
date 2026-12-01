@@ -18,8 +18,12 @@ Item {
   }
   onTranslationChanged: root.refreshIfStale()
 
-  readonly property string todayReference: References.referenceForDate(new Date())
-  readonly property string todayIso: References.isoDate(new Date())
+  // The shell runs for weeks at a time, so the day is driven by a clock the
+  // midnight timer advances rather than by a one-shot new Date().
+  property double nowMs: Date.now()
+
+  readonly property string todayReference: References.referenceForDate(new Date(root.nowMs))
+  readonly property string todayIso: References.isoDate(new Date(root.nowMs))
 
   property string verseReference: ""
   property string verseText: ""
@@ -31,6 +35,7 @@ Item {
   property string _cachedDate: ""
   property string _cachedTranslation: ""
   property string _fetchOutput: ""
+  property int _retryAttempt: 0
 
   readonly property string statusText: loading
     ? "Loading…"
@@ -63,6 +68,15 @@ Item {
   function refreshIfStale() {
     if (fetchProc.running) return
     if (root._cachedDate !== root.todayIso || root._cachedTranslation !== root.translation) fetch()
+  }
+
+  // A failure leaves the cache stale, so calling refreshIfStale straight away
+  // would spawn a new curl on every failure for as long as the machine is
+  // offline. Wait progressively longer instead.
+  function scheduleRetry() {
+    retryTimer.interval = References.retryDelayMs(root._retryAttempt)
+    root._retryAttempt = root._retryAttempt + 1
+    retryTimer.restart()
   }
 
   function formattedClipboardText() {
@@ -117,7 +131,7 @@ Item {
       root.loading = false
       if (exitCode !== 0) {
         root.lastError = "Couldn't reach bible-api.com"
-        Qt.callLater(root.refreshIfStale)
+        root.scheduleRetry()
         return
       }
       var stdout = String(fetchStdout.text || root._fetchOutput || "")
@@ -129,9 +143,13 @@ Item {
         root.translationName = String(data.translation_name || fetchProc.requestedTranslation.toUpperCase())
         root.verseItems = Array.isArray(data.verses) ? data.verses : []
         root.lastError = ""
+        root._retryAttempt = 0
+        retryTimer.stop()
         root.saveCache(fetchProc.requestedDate, fetchProc.requestedTranslation)
       } catch (e) {
         root.lastError = "Couldn't parse verse response"
+        root.scheduleRetry()
+        return
       }
       // The setting or day may have moved on while this request was in
       // flight; re-check now that fetchProc.running has settled.
@@ -152,6 +170,28 @@ Item {
     interval: 3600000
     repeat: true
     running: true
+    onTriggered: root.refreshIfStale()
+  }
+
+  // The hourly timer is a staleness check, not a rollover: on its own it can
+  // never fire a day change. This one wakes at local midnight, advances the
+  // clock the day bindings read, and refetches the new verse.
+  Timer {
+    id: midnightTimer
+    interval: References.msUntilNextLocalMidnight(new Date(root.nowMs))
+    repeat: false
+    running: true
+    onTriggered: {
+      root.nowMs = Date.now()
+      root.refreshIfStale()
+      restart()
+    }
+  }
+
+  Timer {
+    id: retryTimer
+    repeat: false
+    running: false
     onTriggered: root.refreshIfStale()
   }
 
